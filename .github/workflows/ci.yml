@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install clang
+        run: sudo apt-get update && sudo apt-get install -y clang
+
+      - name: Fetch lib60870 at the tested commits
+        run: |
+          git clone https://github.com/mz-automation/lib60870 lib60870-dev
+          git -C lib60870-dev checkout ddc142c
+          git clone https://github.com/mz-automation/lib60870 lib60870-old
+          git -C lib60870-old checkout 083dc8e
+
+      - name: Control - the harness must catch the known v2.4.0 bug
+        run: |
+          ./build.sh ./lib60870-old
+          mv fuzz_asdu fuzz_old
+          out=$(ASAN_OPTIONS=detect_leaks=0 ./fuzz_old corpus/known_poc_v2.4.0 2>&1 || true)
+          echo "$out" | tail -20
+          echo "$out" | grep -q "heap-buffer-overflow" \
+            || { echo "CONTROL FAILED: expected a heap-buffer-overflow on v2.4.0"; exit 1; }
+          echo "control OK: the harness reaches the parser"
+
+      - name: Current code - the control input must parse clean
+        run: |
+          ./build.sh ./lib60870-dev
+          ASAN_OPTIONS=detect_leaks=0 ./fuzz_asdu corpus/known_poc_v2.4.0
+          echo "replay clean on current code"
+
+      - name: Current code - short fuzz smoke run
+        run: ASAN_OPTIONS=detect_leaks=0 ./fuzz_asdu -max_total_time=60 -max_len=249 corpus
