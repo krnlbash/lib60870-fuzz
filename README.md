@@ -1,0 +1,67 @@
+# lib60870-fuzz
+
+A small libFuzzer target for the lib60870-C CS104 server parser. It pushes
+fuzzed bytes through the IEC 60870-5-104 application layer decoder with
+AddressSanitizer on. That is the code a remote peer hits when it sends a frame
+to a CS104 server.
+
+I built it while reading lib60870 for memory safety bugs. I did not find one on
+this path. The current develop branch took 12.9 million runs without a crash. I
+am publishing the harness so the run is reproducible and so it can be pointed at
+later versions.
+
+The harness ships with one control input. It reproduces a bug that was already
+fixed, so you can check the harness actually reaches the parser before you
+believe a clean run.
+
+## Covered
+
+- `CS101_ASDU_createFromBuffer`, then `CS101_ASDU_getElementEx` on every element.
+- The per-type information object decoders behind that call. The 2026
+  out-of-bounds reads lived here.
+- CS104 default parameters: COT 2, CA 2, IOA 3.
+
+## Not covered
+
+- The send queues, `MessageQueue` and `HighPriorityASDUQueue`.
+- The APCI frame layer and the connection state machine.
+- CS101 serial sizes and the client decoders.
+
+## Build
+
+Needs clang and a lib60870 checkout.
+
+```
+git clone https://github.com/mz-automation/lib60870
+./build.sh ./lib60870
+```
+
+I tested against `v2.4_develop` (ddc142c) and the old `v2.4.0` (083dc8e).
+
+## Run
+
+```
+./fuzz_asdu -max_len=249 corpus
+```
+
+## Check the control first
+
+Build against v2.4.0 and run the seed in `corpus/`. ASan should report a
+heap-buffer-overflow in the information object decoder
+([GHSA-7v97-jmwv-w5j7](https://github.com/mz-automation/lib60870/security/advisories/GHSA-7v97-jmwv-w5j7)).
+If it stays quiet, the harness is not reaching the parser, and a clean run on
+any version proves nothing.
+
+My first version got this wrong. It copied the frame into a fixed 256 byte stack
+array, so reads past the message landed in live stack memory and ASan said
+nothing. The known bug looked fixed when it was not. The fix is to allocate the
+buffer at the exact message length. Do not drop the control.
+
+## Result
+
+See [RESULTS.md](RESULTS.md).
+
+## License and credit
+
+lib60870-C is MZ Automation's work and is not bundled here. Clone it yourself.
+This harness is GPLv3, the same license as lib60870.
