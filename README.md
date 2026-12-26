@@ -1,5 +1,11 @@
 # lib60870-fuzz
 
+![ci](https://github.com/krnlbash/lib60870-fuzz/actions/workflows/ci.yml/badge.svg)
+
+IEC 60870-5-104 is a protocol for controlling power grid and other industrial
+equipment over TCP. A CS104 server parses frames straight off the network from
+any peer that can reach it, so the parser is worth fuzzing.
+
 A small libFuzzer target for the lib60870-C CS104 server parser. It pushes
 fuzzed bytes through the IEC 60870-5-104 application layer decoder with
 AddressSanitizer on. That is the code a remote peer hits when it sends a frame
