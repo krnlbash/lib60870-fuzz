@@ -1,0 +1,7 @@
+/fuzz_asdu
+/lib60870/
+crash-*
+leak-*
+timeout-*
+/corpus/*
+!/corpus/known_poc_v2.4.0
