@@ -2,6 +2,15 @@
 
 ![ci](https://github.com/krnlbash/lib60870-fuzz/actions/workflows/ci.yml/badge.svg)
 
+I went looking for a memory bug in a power grid protocol parser. After 12.9
+million runs, I hadn't found one.
+
+That's only worth something if the fuzzer was really looking, so this repo also
+ships a bug that was already fixed. If the harness can't find that one, don't
+believe anything else it tells you.
+
+## What it's fuzzing
+
 IEC 60870-5-104 is a protocol for controlling power grid and other industrial
 equipment over TCP. A CS104 server parses frames straight off the network from
 any peer that can reach it, so the parser is worth fuzzing.
@@ -11,14 +20,8 @@ fuzzed bytes through the IEC 60870-5-104 application layer decoder with
 AddressSanitizer on. That is the code a remote peer hits when it sends a frame
 to a CS104 server.
 
-I built it while reading lib60870 for memory safety bugs. I did not find one on
-this path. The current develop branch took 12.9 million runs without a crash. I
-am publishing the harness so the run is reproducible and so it can be pointed at
-later versions.
-
-The harness ships with one control input. It reproduces a bug that was already
-fixed, so you can check the harness actually reaches the parser before you
-believe a clean run.
+The clean run was on the develop branch, on this one path. I'm publishing the
+harness so you can repeat it, or point it at a later version.
 
 ## Covered
 
